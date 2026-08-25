@@ -2,6 +2,10 @@
 
 若林佛具製作所（https://www.wakabayashi.co.jp/ ）トップページの挙動を学習・デモ目的で再現したもの。
 
+## 公開URL
+
+https://yudaiishii585.github.io/wakabayashi-clone/
+
 ## 取り扱い
 
 - 本デモは若林佛具製作所から公開許可を得て公開している
