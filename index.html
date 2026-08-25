@@ -1,0 +1,1190 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>若林佛具製作所 トップページ再現デモ</title>
+<meta name="description" content="wakabayashi.co.jp トップページの学習・デモ用再現サイト（公開許可取得済み）">
+<!--
+  wakabayashi.co.jp トップページの挙動再現（公開許可取得済み）。
+  写真・動画・バナー・ロゴマークは複製せず、すべて元サイトのURLを直接参照
+  （ホットリンク）している。ネット接続がないと画像・動画は表示されない。
+  コードは書き下ろし。アニメーションのパラメータ（clip-pathワイプ、
+  rotateX(-16deg) scale(1.16)のスライド遷移、perspectiveパララックス、
+  16秒スケール1.4のケンバーンズ等）は実機計測に基づく。
+-->
+<link rel="icon" href="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/icons/favicon-32x32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* ============ base ============ */
+:root{
+  --font-jp:-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue","游ゴシック体",YuGothic,"游ゴシック Medium","Yu Gothic Medium","Hiragino Sans","ヒラギノ角ゴシック","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  --font-en:"Libre Caslon Text",Georgia,serif;
+  --ink:#111;
+  --asset:https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets;
+  --ease-out-soft:cubic-bezier(.25,.46,.45,.94);
+  --ease-out-cubic:cubic-bezier(.215,.61,.355,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-size:10px}
+html,body{height:100%}
+body{
+  font-family:var(--font-jp);
+  color:var(--ink);
+  background:#0a0a0b;
+  overflow:hidden;
+  overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;background:none;border:none;cursor:pointer;color:inherit}
+li{list-style:none}
+img,svg{vertical-align:top}
+@media (pointer:fine){
+  body.custom-cursor, body.custom-cursor a, body.custom-cursor button{cursor:none}
+}
+
+/* ============ header logo ============ */
+/* 本家のロゴタイプはHTML内スプライトのみでファイルが無いためテキストで代替 */
+.site-logo{
+  position:fixed;top:42px;right:4.17vw;z-index:40;
+  display:flex;align-items:center;gap:8px;color:#fff;
+  transition:opacity .4s var(--ease-out-soft);
+}
+.site-logo .corp{
+  display:flex;flex-direction:column;font-size:.9rem;line-height:1.15;
+  letter-spacing:.12em;font-weight:600;
+}
+.site-logo .name{font-size:2.15rem;font-weight:700;letter-spacing:.1em;white-space:nowrap}
+body.gnav-open .site-logo{opacity:0;pointer-events:none}
+
+/* ============ menu toggle ============ */
+.gnav-toggle{position:fixed;top:40px;left:3.2vw;z-index:70;width:56px;height:56px}
+.gnav-button{
+  position:relative;width:56px;height:56px;border-radius:50%;background:#fff;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .3s var(--ease-out-cubic);
+}
+.gnav-toggle:hover .gnav-button{transform:scale(1.07)}
+.gnav-button .bars{position:relative;width:18px;height:12px;transition:opacity .25s var(--ease-out-soft) .1s}
+.gnav-button .bars i{
+  position:absolute;left:0;width:18px;height:1.5px;background:#111;
+  transition:transform .45s var(--ease-out-cubic),top .45s var(--ease-out-cubic);
+}
+.gnav-button .bars i:nth-child(1){top:2px}
+.gnav-button .bars i:nth-child(2){top:9px}
+body.gnav-open .gnav-button .bars i:nth-child(1){top:5.5px;transform:rotate(45deg)}
+body.gnav-open .gnav-button .bars i:nth-child(2){top:5.5px;transform:rotate(-45deg)}
+.gnav-toggle .label{
+  position:absolute;top:0;left:50%;transform:translate(-50%,68px);
+  color:#fff;font-size:1.05rem;letter-spacing:.22em;
+  writing-mode:vertical-rl;font-family:var(--font-en);
+  transition:opacity .25s var(--ease-out-soft) .1s;pointer-events:none;
+}
+body.gnav-open .gnav-toggle .label{opacity:0}
+.gnav-loader{
+  position:absolute;inset:0;margin:auto;width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;background:#fff;
+  opacity:0;pointer-events:none;transition:opacity .3s var(--ease-out-soft);
+}
+body.page-loading .gnav-loader{opacity:1}
+body.page-loading .gnav-button .bars{opacity:0}
+.gnav-loader svg{width:32px;height:32px;animation:spinRot 2s linear infinite}
+.gnav-loader circle{
+  fill:none;stroke:rgba(120,120,120,.55);stroke-width:2.6;stroke-linecap:square;
+  stroke-dasharray:100.5;animation:spinDash 1.5s ease-in-out infinite;
+}
+@keyframes spinRot{100%{transform:rotate(360deg)}}
+@keyframes spinDash{
+  0%{stroke-dashoffset:100}
+  50%{stroke-dashoffset:26}
+  100%{stroke-dashoffset:-74}
+}
+
+/* ============ keyvisual slider ============ */
+.kv{position:fixed;inset:0;overflow:hidden;background:#0a0a0b}
+.kv-list{
+  position:absolute;inset:0;
+  perspective:550px;transform-style:preserve-3d;
+}
+.kv-item{
+  position:absolute;inset:0;overflow:hidden;
+  opacity:0;visibility:hidden;backface-visibility:hidden;
+  will-change:transform,opacity;
+}
+.kv-item.__on{opacity:1;visibility:visible;z-index:1}
+.kv-item.__moving{visibility:visible}
+.kv-canvas{position:relative;width:100%;height:100%}
+.kv-media{
+  position:relative;width:100%;height:100%;
+  transition:transform 16s cubic-bezier(.25,.25,.75,.75);
+  transform:translateZ(0);
+}
+.kv-item.__on .kv-media{transform:scale(1.4) translateZ(0)}
+.kv-picture{position:absolute;inset:0;will-change:transform}
+.kv-picture img{
+  position:absolute;left:0;top:0;width:100%;height:100%;
+  object-fit:cover;user-select:none;-webkit-user-drag:none;
+}
+/* 巨大ウォーターマーク：本家と同じく本体画像を background-clip:text で流し込み＋白8% */
+.kv-pavement{
+  display:inline-flex;position:absolute;top:50%;left:-3%;width:103%;height:36rem;
+  transform:translateY(-50%);overflow:hidden;pointer-events:none;user-select:none;
+  background-position:0 50%;background-size:cover;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:brightness(1.04);opacity:.9;
+}
+.kv-pavement>span{
+  display:inline-block;margin-top:-1.5rem;
+  font-family:var(--font-en);font-weight:400;
+  font-size:min(30rem,26vw);line-height:1.25;letter-spacing:-.032em;white-space:nowrap;
+  color:rgba(255,255,255,.08);
+}
+.kv-header{
+  position:absolute;top:50%;left:9vw;max-width:76vw;transform:translateY(-50%);
+  display:block;z-index:3;
+}
+.kv-pagetitle{
+  color:#fff;font-size:4.8rem;font-weight:400;letter-spacing:.048em;line-height:1.25;
+  margin-bottom:8px;
+}
+.kv-subtitle{
+  color:#fff;font-family:var(--font-en);font-size:1.8rem;letter-spacing:.024em;
+}
+/* タイトル出現用の1文字分割（本家 .js-split-char 相当）
+   ラッパー overflow:hidden の中を各文字が translateY(100%→0) で迫り上がる */
+.tsplit{
+  display:inline-block;overflow:hidden;line-height:1.25;
+  vertical-align:bottom;white-space:nowrap;text-indent:0;
+}
+.tsplit>span{
+  position:relative;display:inline-block;min-width:.25em;
+  transform:translate3d(0,100%,0);opacity:0;will-change:transform,opacity;
+}
+
+/* counter (bottom left) */
+.kv-order{
+  position:absolute;left:10vw;bottom:48px;z-index:10;height:20px;
+  display:flex;align-items:flex-start;gap:14px;overflow:hidden;pointer-events:none;
+}
+.kv-num{position:relative;display:block;height:20px;overflow:hidden;min-width:10px}
+.kv-num ol{display:block}
+.kv-num li{
+  display:block;color:#fff;font-family:var(--font-en);font-size:1.2rem;
+  line-height:20px;white-space:nowrap;text-align:center;
+}
+.kv-progress{position:relative;width:60px;height:20px;overflow:hidden}
+.kv-progress::before,.kv-progress>span{
+  content:"";position:absolute;inset:0;margin:auto;width:100%;height:2px;
+  background:rgba(255,255,255,.14);
+}
+.kv-progress>span{background:#fff;transform:translate3d(-100%,0,0)}
+
+/* controller (right center arrows) */
+.kv-controller{
+  position:absolute;top:50%;right:2.4vw;transform:translateY(-50%);z-index:10;
+}
+.btn-arrow{
+  position:relative;width:60px;height:60px;
+  display:flex;align-items:center;justify-content:center;
+}
+.btn-arrow::before{
+  content:"";position:absolute;inset:0;margin:auto;width:40px;height:40px;
+  background:#fff;border-radius:50%;transform:scale(0);
+  transition:transform .48s var(--ease-out-soft);
+}
+.btn-arrow:hover::before{transform:scale(1)}
+.btn-arrow .ico{position:relative;width:14px;height:16px;overflow:hidden}
+.btn-arrow .ico svg{
+  position:absolute;inset:0;stroke:#fff;fill:none;stroke-width:1.6;
+  transition:stroke .3s var(--ease-out-soft);
+}
+.btn-arrow:hover .ico svg{stroke:#111}
+.btn-arrow.__up:hover .ico svg{animation:arrUp .48s var(--ease-out-soft) .06s}
+.btn-arrow.__down:hover .ico svg{animation:arrDown .48s var(--ease-out-soft) .06s}
+@keyframes arrUp{
+  0%{transform:translateY(0)}49%{transform:translateY(-120%)}
+  50%{transform:translateY(120%)}100%{transform:translateY(0)}
+}
+@keyframes arrDown{
+  0%{transform:translateY(0)}49%{transform:translateY(120%)}
+  50%{transform:translateY(-120%)}100%{transform:translateY(0)}
+}
+
+/* 詳細はこちら (bottom right) */
+.kv-linknav{position:absolute;right:2.4vw;bottom:18px;z-index:10}
+.btn-link{
+  display:inline-flex;align-items:center;height:80px;color:#fff;font-size:1.4rem;
+  letter-spacing:.08em;
+}
+.btn-link .chev{
+  position:relative;width:60px;height:60px;margin-left:2px;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.btn-link .chev i{
+  display:block;width:8px;height:8px;
+  border-bottom:1.6px solid #fff;border-right:1.6px solid #fff;
+  transform:rotate(-45deg);
+}
+.btn-link:hover .chev i{animation:chevNext .3s var(--ease-out-soft) .1s}
+@keyframes chevNext{
+  0%{transform:rotate(-45deg) translate(0,0);opacity:1}
+  49%{transform:rotate(-45deg) translate(14px,14px);opacity:0}
+  50%{transform:rotate(-45deg) translate(-14px,-14px);opacity:0}
+  100%{transform:rotate(-45deg) translate(0,0);opacity:1}
+}
+
+/* split-char roll hover（1文字ずつ上へ抜けて下から戻る） */
+.split .cell{display:inline-block;overflow:hidden;vertical-align:top;height:1lh}
+.split .cell b{
+  display:block;font-weight:inherit;
+  transition:transform .5s var(--ease-out-cubic);
+  transition-delay:calc(var(--i)*.028s);
+}
+.split .cell b::after{content:attr(data-c);display:block}
+.split:hover .cell b,.split.__roll .cell b{transform:translateY(-50%)}
+
+/* ============ gnav (fullscreen menu) ============ */
+.gnav{
+  position:fixed;inset:0;z-index:60;background:#fff;visibility:hidden;
+  clip-path:polygon(0 0,100% 0,100% 0,0 0);
+}
+.gnav-inner{position:relative;width:100%;height:100%;display:flex}
+.gnav-primary{position:relative;width:58.333%;height:100%;padding:0 0 0 8vw;overflow:hidden}
+.gnav-secondary{
+  position:relative;width:41.667%;height:100%;background:#f8f8f8;
+  padding:11rem 4.5vw 6rem;overflow-y:auto;
+}
+.gnav-lang{position:absolute;top:52px;right:6%;display:flex;align-items:center;gap:10px;font-size:1.25rem}
+.gnav-lang .en{font-family:var(--font-en);color:#333}
+.gnav-lang .jp{
+  padding:8px 16px;border-radius:999px;background:#ececec;color:#8a8a8a;
+  font-size:1.15rem;letter-spacing:.08em;
+}
+.gnav-list{margin-top:17vh}
+.gnav-item{position:relative;margin-bottom:.6vh}
+.gnav-item>a{
+  position:relative;display:inline-block;padding:5px 0;
+  font-size:2.7rem;font-weight:400;letter-spacing:.14em;color:#111;line-height:1.6;
+}
+.gnav-item.__current>a::before{
+  content:"";position:absolute;left:-26px;top:50%;width:5px;height:5px;border-radius:50%;
+  background:#111;transform:translateY(-50%);
+}
+.gnav-item.__large{display:none}   /* 本家はラップトップ幅で「最新情報」を隠す */
+.gnav-below{position:absolute;left:8vw;bottom:4.6rem;display:flex;flex-wrap:wrap;gap:8px 28px;max-width:44vw}
+.gnav-below a{font-size:1.2rem;color:#777;letter-spacing:.06em}
+.gnav-below a:hover{color:#111}
+.gnav-logo{position:absolute;left:8vw;bottom:9.4rem}
+.gnav-logo .mark{display:block;width:30px;height:30px;object-fit:contain}
+.gnav-sec-block{margin-bottom:5.5rem}
+.gnav-sec-head{display:flex;align-items:center;gap:14px;margin-bottom:2.4rem}
+.gnav-sec-head .t{font-family:var(--font-en);font-size:1.9rem;color:#111}
+.gnav-sec-head .circ{
+  width:26px;height:26px;border-radius:50%;background:#fff;border:1px solid #ececec;
+  display:flex;align-items:center;justify-content:center;
+}
+.gnav-sec-head .circ i{
+  display:block;width:5px;height:5px;margin-left:-2px;
+  border-bottom:1.4px solid #111;border-right:1.4px solid #111;transform:rotate(-45deg);
+}
+.gnav-news li{display:flex;gap:2.4rem;margin-bottom:1.7rem;align-items:baseline}
+.gnav-news time{font-family:var(--font-en);font-size:1.15rem;color:#999;white-space:nowrap}
+.gnav-news a{font-size:1.3rem;line-height:1.7;color:#222}
+.gnav-news a:hover{opacity:.6}
+.gnav-works li{margin-bottom:1.5rem}
+.gnav-works a{font-size:1.3rem;color:#222}
+.gnav-works a:hover{opacity:.6}
+.gnav-feat-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:2.4rem}
+.gnav-feat-arrows{display:flex;gap:8px}
+.gnav-feat-arrows button{
+  width:32px;height:32px;border-radius:50%;background:#fff;border:1px solid #ececec;
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity .3s;
+}
+.gnav-feat-arrows button:disabled{opacity:.3;pointer-events:none}
+.gnav-feat-arrows i{
+  display:block;width:5px;height:5px;
+  border-bottom:1.4px solid #111;border-right:1.4px solid #111;
+}
+.gnav-feat-arrows .__l i{transform:rotate(135deg);margin-left:2px}
+.gnav-feat-arrows .__r i{transform:rotate(-45deg);margin-right:2px}
+.gnav-feat-view{overflow:hidden}
+.gnav-featured{
+  display:flex;gap:1.6rem;
+  transition:transform .6s var(--ease-out-cubic);
+}
+.gnav-featured .card{
+  flex:0 0 calc((100% - 3.2rem)/3);aspect-ratio:16/9.6;background:#fff;border:1px solid #ececec;
+  display:flex;align-items:center;justify-content:center;padding:8%;
+}
+.gnav-featured .card img{max-width:100%;max-height:100%;object-fit:contain}
+.gnav-featured .card:hover{border-color:#ccc}
+.gnav-social{display:flex;gap:1.4rem}
+.gnav-social a{
+  width:40px;height:40px;border-radius:50%;background:#fff;border:1px solid #e6e6e6;
+  display:flex;align-items:center;justify-content:center;
+}
+.gnav-social a:hover{border-color:#bbb}
+.gnav-social svg{width:15px;height:15px;stroke:#555;fill:none;stroke-width:1.5}
+.gnav-social svg.__fill{fill:#555;stroke:none}
+/* stagger-in */
+.gnav .rv{opacity:0;transform:translateY(26px)}
+.gnav.__in .rv{
+  opacity:1;transform:translateY(0);
+  transition:opacity .7s var(--ease-out-cubic),transform .7s var(--ease-out-cubic);
+  transition-delay:calc(var(--d)*1s);
+}
+
+/* ============ page transition overlay ============ */
+.pt{position:fixed;inset:0;z-index:80;pointer-events:none;visibility:hidden}
+.pt-bg{position:absolute;inset:0}
+.pt-bg.__w{background:#fff;z-index:2}
+.pt-bg.__g{background:rgba(247,247,247,.98);z-index:1}
+/* 本家: left40vw/width60vw/box高36vw に mark を contain 配置し translate(20%,12%)
+   ※mask-imageはCORS制約でホットリンク不可のため img＋invert＋低opacityで再現 */
+.pt-crest{
+  position:absolute;left:40vw;bottom:0;z-index:3;width:60vw;height:36vw;
+  transform:translate(20%,12%);opacity:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.pt-crest img{height:100%;object-fit:contain;filter:invert(.62);opacity:.085}
+
+/* ============ intro ============ */
+.intro{position:fixed;inset:0;z-index:65;background:#fff;overflow:hidden}
+.intro video{
+  position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;
+  opacity:0;transition:opacity 1s var(--ease-out-soft);pointer-events:none;
+}
+.intro.__video-in video{opacity:1}
+.intro-title{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;color:#fff;opacity:0;
+  transition:opacity 1.2s var(--ease-out-soft);
+}
+.intro.__title-in .intro-title{opacity:1}
+.intro.__autofade .intro-title{opacity:0;transition:opacity 1s linear}
+.intro-title h1{font-size:3vw;font-weight:400;line-height:1.2;letter-spacing:.16em;padding:0 4vw}
+.intro-title p{margin-top:2vh;font-size:1.6vw;line-height:1.6;letter-spacing:.32em}
+.intro-skip{
+  position:absolute;left:50%;bottom:44px;transform:translateX(-50%);
+  color:#fff;font-family:var(--font-en);font-size:1.4rem;letter-spacing:.3em;
+  padding:10px 6px;opacity:.85;
+}
+.intro-skip::after{
+  content:"";position:absolute;left:0;right:0;bottom:4px;height:1px;
+  background:rgba(255,255,255,.5);transform:scaleX(1);transform-origin:left;
+  transition:transform .4s var(--ease-out-cubic);
+}
+.intro-skip:hover::after{transform:scaleX(.4)}
+.intro.__off{transition:opacity 1.2s var(--ease-out-soft) .25s;opacity:0;pointer-events:none}
+
+/* ============ cursor ============ */
+.cursor{
+  position:fixed;top:0;left:0;z-index:100;pointer-events:none;opacity:0;
+  will-change:transform;
+}
+.cursor.__show{opacity:1}
+.cursor-pointer{
+  position:absolute;top:-50px;left:-50px;width:100px;height:100px;border-radius:50%;
+  background:rgba(233,233,233,.8);transform:scale(.08);
+  transition:transform .64s var(--ease-out-cubic),background-color .48s var(--ease-out-soft);
+}
+.cursor.is-over .cursor-pointer{transform:scale(.5);background:rgba(233,233,233,.2)}
+.cursor.is-skip .cursor-pointer,.cursor.is-more .cursor-pointer{transform:scale(0);background:rgba(255,255,255,0)}
+.cursor-ring{
+  position:absolute;top:-40px;left:-40px;width:80px;height:80px;
+  transform:scale(0);transition:transform .5s var(--ease-out-cubic);
+}
+.cursor.is-skip .cursor-ring,.cursor.is-more .cursor-ring{transform:scale(1)}
+.cursor-ring svg{width:80px;height:80px;animation:spinRot 2.2s linear infinite}
+.cursor-ring circle{
+  fill:rgba(255,255,255,.32);stroke:rgba(150,150,150,.4);stroke-width:.5;
+  stroke-dasharray:100.5;stroke-dashoffset:-50;stroke-linecap:square;
+}
+.cursor-label{
+  position:absolute;top:0;left:0;transform:translate(-50%,-50%);
+  color:#fff;font-family:var(--font-en);font-size:1.25rem;letter-spacing:.1em;
+  opacity:0;transition:opacity .3s var(--ease-out-soft);white-space:nowrap;
+}
+.cursor.is-skip .cursor-label.__skip{opacity:1}
+.cursor.is-more .cursor-label.__more{opacity:1}
+
+/* ============ cookie notify ============ */
+.notify{
+  position:fixed;left:0;right:0;bottom:0;z-index:66;
+  display:flex;align-items:center;justify-content:space-between;gap:3vw;
+  padding:30px 4vw 40px;
+  background:rgba(153,153,153,.72);
+  -webkit-backdrop-filter:blur(10px) saturate(2);backdrop-filter:blur(10px) saturate(2);
+  transform:translate3d(0,102%,0);visibility:hidden;
+  transition:transform .8s var(--ease-out-cubic),visibility 0s .8s;
+}
+.notify.__show{transform:translate3d(0,0,0);visibility:visible;transition:transform .8s var(--ease-out-cubic)}
+.notify p{color:#fff;font-size:1.35rem;line-height:2;letter-spacing:.064em}
+.notify-actions{display:flex;align-items:center;white-space:nowrap}
+.notify-actions button{
+  min-width:120px;padding:12px 16px;background:#5c5c5c;border-radius:2px;
+  color:#fff;font-size:1.2rem;line-height:1;letter-spacing:.1em;
+  transition:background-color .4s var(--ease-out-soft);
+}
+.notify-actions button:hover{background:#1f1f1f}
+.notify-actions button:first-child{margin-right:10px}
+
+/* ============ responsive fallback ============ */
+@media (max-width:1023px){
+  .kv-pagetitle{font-size:3.6rem}
+  .kv-subtitle{font-size:1.5rem}
+  .kv-order{left:8vw;bottom:30px}
+  .gnav-inner{flex-direction:column;overflow-y:auto}
+  .gnav-primary{width:100%;height:auto;padding-bottom:6rem}
+  .gnav-secondary{width:100%;height:auto}
+  .gnav-list{margin-top:16rem}
+  .gnav-item.__large{display:block}
+  .gnav-below{position:static;margin-top:4rem;max-width:none}
+  .gnav-logo{position:static;margin-top:3rem}
+  .intro-title h1{font-size:2.3rem}
+  .intro-title p{font-size:1.2rem}
+  .notify{flex-direction:column;align-items:flex-start;padding:16px 6vw 40px}
+}
+</style>
+</head>
+<body class="page-loading custom-cursor">
+
+<!-- ===== header logo ===== -->
+<header class="site-logo" aria-label="株式会社若林佛具製作所">
+  <span class="corp"><span>株式</span><span>会社</span></span>
+  <span class="name">若林佛具製作所</span>
+</header>
+
+<!-- ===== menu toggle ===== -->
+<div class="gnav-toggle">
+  <button class="gnav-button" id="gnav-toggle" aria-label="メニュー" aria-expanded="false" data-cursor="over">
+    <span class="bars"><i></i><i></i></span>
+  </button>
+  <span class="gnav-loader" aria-hidden="true">
+    <svg viewBox="25 25 50 50"><circle cx="50" cy="50" r="16"/></svg>
+  </span>
+  <span class="label">MENU</span>
+</div>
+
+<!-- ===== keyvisual slider ===== -->
+<main class="kv" id="kv">
+  <div class="kv-list" id="kv-list">
+
+    <!-- 1: 家庭用仏壇 -->
+    <article class="kv-item" data-nav="0">
+      <div class="kv-canvas">
+        <figure class="kv-media"><div class="kv-picture">
+          <picture>
+            <source type="image/webp" media="(max-width:1024px)" srcset="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/homeuse/index/keyvisual@small.webp">
+            <source type="image/webp" srcset="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/homeuse/index/keyvisual@large.webp">
+            <img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/homeuse/index/keyvisual@large.jpg" alt="家庭用仏壇">
+          </picture>
+        </div></figure>
+        <div class="kv-pavement" aria-hidden="true" style="background-image:url('https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/homeuse/index/keyvisual@large.webp')"><span>Buddhist Altar For Home</span></div>
+      </div>
+      <a class="kv-header" href="/homeuse" data-cursor="more" data-nav="0">
+        <dl>
+          <dt class="kv-pagetitle">家庭用仏壇</dt>
+          <dd class="kv-subtitle">Buddhist Altar For Home</dd>
+        </dl>
+      </a>
+    </article>
+
+    <!-- 2: 寺院用仏具 -->
+    <article class="kv-item" data-nav="1">
+      <div class="kv-canvas">
+        <figure class="kv-media"><div class="kv-picture">
+          <picture>
+            <source type="image/webp" media="(max-width:1024px)" srcset="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/temples/index/keyvisual@small.webp">
+            <source type="image/webp" srcset="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/temples/index/keyvisual@large.webp">
+            <img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/temples/index/keyvisual@large.jpg" alt="寺院用仏具" loading="lazy">
+          </picture>
+        </div></figure>
+        <div class="kv-pavement" aria-hidden="true" style="background-image:url('https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/temples/index/keyvisual@large.webp')"><span>For Temples</span></div>
+      </div>
+      <a class="kv-header" href="/temples" data-cursor="more" data-nav="1">
+        <dl>
+          <dt class="kv-pagetitle">寺院用仏具</dt>
+          <dd class="kv-subtitle">For Temples</dd>
+        </dl>
+      </a>
+    </article>
+
+    <!-- 3: 職人紹介 -->
+    <article class="kv-item" data-nav="2">
+      <div class="kv-canvas">
+        <figure class="kv-media"><div class="kv-picture">
+          <picture>
+            <source type="image/webp" media="(max-width:1024px)" srcset="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/craftsman/index/keyvisual@small.webp">
+            <source type="image/webp" srcset="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/craftsman/index/keyvisual@large.webp">
+            <img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/craftsman/index/keyvisual@large.jpg" alt="職人紹介" loading="lazy">
+          </picture>
+        </div></figure>
+        <div class="kv-pavement" aria-hidden="true" style="background-image:url('https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/craftsman/index/keyvisual@large.webp')"><span>Craftsman's Introduction</span></div>
+      </div>
+      <a class="kv-header" href="/craftsman" data-cursor="more" data-nav="2">
+        <dl>
+          <dt class="kv-pagetitle">職人紹介</dt>
+          <dd class="kv-subtitle">Craftsman's Introduction</dd>
+        </dl>
+      </a>
+    </article>
+
+    <!-- 4: プロジェクト -->
+    <article class="kv-item" data-nav="3">
+      <div class="kv-canvas">
+        <figure class="kv-media"><div class="kv-picture">
+          <picture>
+            <source type="image/webp" media="(max-width:1024px)" srcset="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/project/index/keyvisual@small.webp">
+            <source type="image/webp" srcset="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/project/index/keyvisual@large.webp">
+            <img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/project/index/keyvisual@large.jpg" alt="プロジェクト" loading="lazy">
+          </picture>
+        </div></figure>
+        <div class="kv-pavement" aria-hidden="true" style="background-image:url('https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/project/index/keyvisual@large.webp')"><span>Projects</span></div>
+      </div>
+      <a class="kv-header" href="/project" data-cursor="more" data-nav="3">
+        <dl>
+          <dt class="kv-pagetitle">プロジェクト</dt>
+          <dd class="kv-subtitle">Projects</dd>
+        </dl>
+      </a>
+    </article>
+
+    <!-- 5: 企業情報 -->
+    <article class="kv-item" data-nav="4">
+      <div class="kv-canvas">
+        <figure class="kv-media"><div class="kv-picture">
+          <picture>
+            <source type="image/webp" media="(max-width:1024px)" srcset="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/corporate/index/keyvisual@small.webp">
+            <source type="image/webp" srcset="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/corporate/index/keyvisual@large.webp">
+            <img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/corporate/index/keyvisual@large.jpg" alt="企業情報" loading="lazy">
+          </picture>
+        </div></figure>
+        <div class="kv-pavement" aria-hidden="true" style="background-image:url('https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/corporate/index/keyvisual@large.webp')"><span>Corporate Information</span></div>
+      </div>
+      <a class="kv-header" href="/corporate" data-cursor="more" data-nav="4">
+        <dl>
+          <dt class="kv-pagetitle">企業情報</dt>
+          <dd class="kv-subtitle">Corporate Information</dd>
+        </dl>
+      </a>
+    </article>
+  </div>
+
+  <!-- counter -->
+  <div class="kv-order">
+    <div class="kv-num"><ol id="kv-now"><li>5</li><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>1</li></ol></div>
+    <div class="kv-progress"><span id="kv-bar"></span></div>
+    <div class="kv-num"><ol><li>5</li></ol></div>
+  </div>
+
+  <!-- arrows -->
+  <nav class="kv-controller">
+    <ul>
+      <li><button class="btn-arrow __up" id="kv-prev" aria-label="前へ" data-cursor="over">
+        <span class="ico"><svg viewBox="0 0 14 16"><path d="M7 15 V1 M2 6 L7 1 L12 6"/></svg></span>
+      </button></li>
+      <li><button class="btn-arrow __down" id="kv-next" aria-label="次へ" data-cursor="over">
+        <span class="ico"><svg viewBox="0 0 14 16"><path d="M7 1 V15 M2 10 L7 15 L12 10"/></svg></span>
+      </button></li>
+    </ul>
+  </nav>
+
+  <!-- detail link -->
+  <nav class="kv-linknav">
+    <a class="btn-link" href="/homeuse" id="kv-link" data-cursor="over">
+      <span class="split" data-split="詳細はこちら"></span>
+      <span class="chev"><i></i></span>
+    </a>
+  </nav>
+</main>
+
+<!-- ===== fullscreen menu ===== -->
+<nav class="gnav" id="gnav" aria-hidden="true">
+  <div class="gnav-inner">
+    <div class="gnav-primary">
+      <div class="gnav-lang rv" style="--d:.30">
+        <span class="en">English</span><span class="jp">日本語</span>
+      </div>
+      <ul class="gnav-list" id="gnav-list">
+        <li class="gnav-item __current rv" style="--d:.26"><a href="/" class="split" data-split="ホーム" data-nav="home"></a></li>
+        <li class="gnav-item rv" style="--d:.30"><a href="/homeuse/" class="split" data-split="家庭用仏壇" data-nav="0"></a></li>
+        <li class="gnav-item rv" style="--d:.34"><a href="/temples/" class="split" data-split="寺院用仏具" data-nav="1"></a></li>
+        <li class="gnav-item rv" style="--d:.38"><a href="/craftsman/" class="split" data-split="職人紹介" data-nav="2"></a></li>
+        <li class="gnav-item rv" style="--d:.42"><a href="/project/" class="split" data-split="プロジェクト" data-nav="3"></a></li>
+        <li class="gnav-item rv" style="--d:.46"><a href="/shop/" class="split" data-split="店舗一覧" data-nav="pt"></a></li>
+        <li class="gnav-item __large rv" style="--d:.48"><a href="/information/" class="split" data-split="最新情報" data-nav="pt"></a></li>
+        <li class="gnav-item rv" style="--d:.50"><a href="/corporate/" class="split" data-split="企業情報" data-nav="4"></a></li>
+        <li class="gnav-item rv" style="--d:.54"><a href="/information_cat/recruit/" class="split" data-split="採用情報" data-nav="pt"></a></li>
+        <li class="gnav-item rv" style="--d:.58"><a href="/contact/" class="split" data-split="お問い合わせ・資料請求" data-nav="pt"></a></li>
+      </ul>
+      <div class="gnav-logo rv" style="--d:.62">
+        <a href="/" data-nav="home" data-cursor="over" aria-label="株式会社若林佛具製作所"><img class="mark" src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/icons/safari-pinned-tab.svg" alt="株式会社若林佛具製作所"></a>
+      </div>
+      <ul class="gnav-below rv" style="--d:.66">
+        <li><a href="/privacy/" data-nav="pt">個人情報保護方針</a></li>
+        <li><a href="/gdpr/" data-nav="pt">EU個人データ保護方針</a></li>
+        <li><a href="/cookie/" data-nav="pt">クッキーポリシー</a></li>
+        <li><a href="/sitemap/" data-nav="pt">サイトマップ</a></li>
+      </ul>
+    </div>
+    <div class="gnav-secondary">
+      <section class="gnav-sec-block rv" style="--d:.34">
+        <div class="gnav-sec-head"><span class="t">Topics</span><span class="circ"><i></i></span></div>
+        <ul class="gnav-news">
+          <li><time>2026.7.14</time><a href="https://www.wakabayashi.co.jp/information/260714/" target="_blank" rel="noopener">2026年夏季休業期間について</a></li>
+          <li><time>2026.7.10</time><a href="https://www.wakabayashi.co.jp/information/media/" target="_blank" rel="noopener">【7月10日更新】メディア掲載情報</a></li>
+          <li><time>2026.6.15</time><a href="https://www.wakabayashi.co.jp/information/260615/" target="_blank" rel="noopener">【6月16日〜8月11日】京都本店 お位牌文字入れキャンペーンのお知らせ</a></li>
+          <li><time>2026.5.11</time><a href="https://www.wakabayashi.co.jp/information/recruit250511/" target="_blank" rel="noopener">【5月11日更新】採用情報</a></li>
+          <li><time>2026.4.11</time><a href="https://www.wakabayashi.co.jp/information/260411/" target="_blank" rel="noopener">2026年ゴールデンウィーク休業期間について</a></li>
+          <li><time>2026.1.5</time><a href="https://www.wakabayashi.co.jp/information/260105/" target="_blank" rel="noopener">新年のご挨拶</a></li>
+        </ul>
+      </section>
+      <section class="gnav-sec-block rv" style="--d:.42">
+        <div class="gnav-sec-head"><span class="t">Works Update</span><span class="circ"><i></i></span></div>
+        <ul class="gnav-works">
+          <li><a href="https://www.wakabayashi.co.jp/temples/works/satsumasendaieirakuji18-04/" target="_blank" rel="noopener">鹿児島 永楽寺様</a></li>
+          <li><a href="https://www.wakabayashi.co.jp/temples/works/satsumasendairyoninji16-07/" target="_blank" rel="noopener">鹿児島 了忍寺様</a></li>
+          <li><a href="https://www.wakabayashi.co.jp/temples/works/akunesaitokuji14-05/" target="_blank" rel="noopener">鹿児島 西徳寺様</a></li>
+          <li><a href="https://www.wakabayashi.co.jp/temples/works/izumisaionji15-08/" target="_blank" rel="noopener">鹿児島 西恩寺様</a></li>
+          <li><a href="https://www.wakabayashi.co.jp/temples/works/ukikokyouji14-03/" target="_blank" rel="noopener">熊本 光暁寺様</a></li>
+          <li><a href="https://www.wakabayashi.co.jp/temples/works/tabusesenpukuji15-10/" target="_blank" rel="noopener">山口 専福寺様</a></li>
+        </ul>
+      </section>
+      <section class="gnav-sec-block rv" style="--d:.50">
+        <div class="gnav-feat-head">
+          <div class="gnav-sec-head" style="margin-bottom:0"><span class="t">Featured</span></div>
+          <div class="gnav-feat-arrows">
+            <button class="__l" id="feat-prev" aria-label="前へ" data-cursor="over" disabled><i></i></button>
+            <button class="__r" id="feat-next" aria-label="次へ" data-cursor="over"><i></i></button>
+          </div>
+        </div>
+        <div class="gnav-feat-view">
+          <div class="gnav-featured" id="gnav-featured">
+            <a class="card" href="https://www.wakabayashi.co.jp/project/coyui" target="_blank" rel="noopener"><img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/banner/coyui.svg" alt="オリジナル・デザイナーズ仏壇 COYUI SERIES" loading="lazy"></a>
+            <a class="card" href="https://www.wakabayashi.co.jp/project/hitotoki" target="_blank" rel="noopener"><img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/banner/hito-toki.svg" alt="オリジナル・フレグランス hito/toki" loading="lazy"></a>
+            <a class="card" href="https://www.wakabayashi.co.jp/project/kakehashi_vol1" target="_blank" rel="noopener"><img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/banner/kakehashi.svg" alt="オリジナル・デザイナーズ仏壇 KAKEHASHI SERIES" loading="lazy"></a>
+            <a class="card" href="https://www.wakabayashi-jiin.com" target="_blank" rel="noopener"><img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/banner/ec.jpg" alt="若林佛具製作所 オフィシャル直販サイト" loading="lazy"></a>
+            <a class="card" href="https://tomoyuki1202.blog103.fc2.com" target="_blank" rel="noopener"><img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/banner/blog.jpg" alt="若林社長のブログ 朝に礼拝 夕に感謝！" loading="lazy"></a>
+            <a class="card" href="https://www.wakabayashi-kogeisha.co.jp" target="_blank" rel="noopener"><img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/banner/kogeisha.svg" alt="株式会社若林工芸舎" loading="lazy"></a>
+            <a class="card" href="https://nagomi-kobo.co.jp/" target="_blank" rel="noopener"><img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/images/banner/nagomi.jpg" alt="仏壇・仏具の通販 なごみ工房 公式サイト" loading="lazy"></a>
+          </div>
+        </div>
+      </section>
+      <section class="gnav-sec-block rv" style="--d:.56">
+        <div class="gnav-sec-head"><span class="t">Follow Me</span></div>
+        <div class="gnav-social">
+          <a href="https://www.youtube.com/channel/UCvIs7ewm7j6ekAbGVcBCIzw" target="_blank" rel="noopener" aria-label="公式YouTubeチャンネル" data-cursor="over"><svg viewBox="0 0 16 16"><rect x="1" y="3.5" width="14" height="9" rx="3"/><path d="M6.8 6 l3.4 2 -3.4 2 z"/></svg></a>
+          <a href="https://www.facebook.com/wakabayashibutsugu/" target="_blank" rel="noopener" aria-label="Facebook公式ページ" data-cursor="over"><svg viewBox="0 0 16 16"><path d="M10.5 1.5 h-2 a3 3 0 0 0 -3 3 v10 M3.5 8 h6"/></svg></a>
+          <a href="https://www.instagram.com/wakabayashibutsugu/" target="_blank" rel="noopener" aria-label="公式Instagram" data-cursor="over"><svg viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="4"/><circle cx="8" cy="8" r="3.2"/><circle cx="12.2" cy="3.8" r=".8" fill="#555" stroke="none"/></svg></a>
+          <a href="https://note.com/wakabayashi1830" target="_blank" rel="noopener" aria-label="公式note" data-cursor="over"><svg class="__fill" viewBox="0 0 16 16"><path d="M3 14 V2 h5.5 a4.5 4.5 0 0 1 4.5 4.5 V14 h-2.6 V6.8 a2 2 0 0 0 -2 -2 H5.6 V14 Z"/></svg></a>
+          <a href="https://twitter.com/wakabayashi1830" target="_blank" rel="noopener" aria-label="公式Twitter" data-cursor="over"><svg class="__fill" viewBox="0 0 16 16"><path d="M15 3.2c-.5.3-1 .5-1.6.6A2.8 2.8 0 0 0 8.6 6.3 7.9 7.9 0 0 1 2.9 3.4s-1.8 4 2.2 5.8c-.9.6-2.2.5-2.2.5.9 1.7 3.1 1.8 3.1 1.8s-1.3 1.1-3.5 1c8 4 11.6-3.4 11.3-7.2.5-.4 1-.9 1.2-2.1z"/></svg></a>
+        </div>
+      </section>
+    </div>
+  </div>
+</nav>
+
+<!-- ===== page transition overlay ===== -->
+<div class="pt" id="pt">
+  <div class="pt-bg __g" id="pt-g"></div>
+  <div class="pt-bg __w" id="pt-w"></div>
+  <div class="pt-crest" id="pt-crest" aria-hidden="true"><img src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/icons/safari-pinned-tab.svg" alt=""></div>
+</div>
+
+<!-- ===== intro ===== -->
+<div class="intro" id="intro" data-cursor="skip">
+  <video id="intro-video"
+         src="https://www.wakabayashi.co.jp/wp/wp-content/themes/wakabayashi/assets/videos/index/intro.mp4"
+         muted playsinline autoplay loop></video>
+  <div class="intro-title">
+    <h1>京都で仏壇 仏具 位牌を手がける若林佛具製作所</h1>
+    <p>仏壇屋をお探しの方へ<br>京都に本店を構える創業約200年の仏壇専門店</p>
+  </div>
+  <button class="intro-skip" id="intro-skip" data-cursor="skip">Skip</button>
+</div>
+
+<!-- ===== cookie notify ===== -->
+<div class="notify" id="notify" role="dialog" aria-label="クッキーについて">
+  <p>当ウェブサイトでは、お客様により良いサービスをご提供するためクッキーを利用しています。クッキーの使用に同意いただける場合は「同意する」ボタンをクリックし、クッキーに関する情報や設定については「詳細はこちら」ボタンをクリックしてご確認ください。</p>
+  <div class="notify-actions">
+    <button id="notify-agree" data-cursor="over">同意する</button>
+    <button id="notify-detail" data-cursor="over">詳細はこちら</button>
+  </div>
+</div>
+
+<!-- ===== custom cursor ===== -->
+<div class="cursor" id="cursor">
+  <span class="cursor-pointer"></span>
+  <span class="cursor-ring"><svg viewBox="25 25 50 50"><circle cx="50" cy="50" r="16"/></svg></span>
+  <span class="cursor-label __skip">Skip</span>
+  <span class="cursor-label __more">More</span>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   wakabayashi.co.jp トップページ挙動再現（書き下ろし実装）
+   素材はすべて元サイトURL参照（公開許可取得済み）
+   ============================================================ */
+const $  = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------- easing / tween ---------- */
+const quartInOut = t => t < .5 ? 8*t*t*t*t : 1 - 8*(1-t)**4;
+const cubicInOut = t => t < .5 ? 4*t*t*t : 1 - 4*(1-t)**3;   // power3.inOut
+const clamp01    = t => Math.max(0, Math.min(1, t));
+const tweens = new Set();
+function tween({dur, ease = quartInOut, delay = 0, update, done}){
+  const tw = {t0: performance.now() + delay, dur, ease, update, done, dead: false};
+  tweens.add(tw);
+  return tw;
+}
+function tickTweens(now){
+  for (const tw of [...tweens]){
+    if (tw.dead) continue;
+    const raw = (now - tw.t0) / tw.dur;
+    if (raw < 0) continue;
+    const p = clamp01(raw);
+    tw.update(tw.ease(p), p);
+    if (p >= 1 || tw.dead){ tweens.delete(tw); !tw.dead && tw.done && tw.done(); }
+  }
+}
+
+/* ---------- split chars ---------- */
+$$('.split').forEach(el => {
+  const text = el.dataset.split || el.textContent.trim();
+  el.textContent = '';
+  [...text].forEach((ch, i) => {
+    const cell = document.createElement('span');
+    cell.className = 'cell';
+    const b = document.createElement('b');
+    b.style.setProperty('--i', i);
+    b.textContent = ch;
+    b.dataset.c = ch;
+    cell.appendChild(b);
+    el.appendChild(cell);
+  });
+});
+
+/* ---------- custom cursor ---------- */
+const cursor = $('#cursor');
+const finePointer = matchMedia('(pointer:fine)').matches;
+let mx = innerWidth/2, my = innerHeight/2, cx = mx, cy = my, cursorShown = false;
+if (finePointer){
+  addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    if (!cursorShown){ cursorShown = true; cx = mx; cy = my; cursor.classList.add('__show'); }
+  }, {passive:true});
+  document.addEventListener('mouseleave', () => cursor.classList.remove('__show'));
+  document.addEventListener('mouseenter', () => cursorShown && cursor.classList.add('__show'));
+  document.addEventListener('mouseover', e => {
+    const hit = e.target.closest('[data-cursor]');
+    cursor.classList.toggle('is-over', !!hit && hit.dataset.cursor === 'over');
+    cursor.classList.toggle('is-skip', !!hit && hit.dataset.cursor === 'skip');
+    cursor.classList.toggle('is-more', !!hit && hit.dataset.cursor === 'more');
+  });
+} else {
+  document.body.classList.remove('custom-cursor');
+}
+
+/* ---------- parallax（背景のマウス追従） ---------- */
+const pictures = $$('.kv-picture');
+let pnx = 0, pny = 0, tnx = 0, tny = 0;
+if (finePointer){
+  addEventListener('mousemove', e => {
+    tnx = (e.clientX / innerWidth) * 2 - 1;   // -1 .. 1
+    tny = (e.clientY / innerHeight) * 2 - 1;
+  }, {passive:true});
+}
+function applyParallax(){
+  pnx += (tnx - pnx) * .06;
+  pny += (tny - pny) * .06;
+  const tx = -pnx * innerWidth  * .0192;   // 実測: 最大 ±1.92vw
+  const ty = -pny * innerHeight * .0192;
+  const ry = tx / 8, rx = ty / 8;          // 実測: 回転角 = 移動px ÷ 8
+  const tf = `perspective(1000px) translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) rotateY(${ry.toFixed(3)}deg) rotateX(${rx.toFixed(3)}deg)`;
+  for (const p of pictures) p.style.transform = tf;
+}
+
+/* ---------- title reveal（タイトルと英字が下からうにょんと現れる） ----------
+   実測値: 遷移完了直後に各文字 y100%→0 / opacity0→1、0.8s power3.inOut、
+   1文字16msのstagger、サブタイトルはタイトルの0.1s後から。退場はクリックと
+   同時に y0→-100% / opacity→0（同じ0.8s power3.inOut） */
+function splitChars(el){
+  const text = el.textContent.trim();
+  el.textContent = '';
+  const wrap = document.createElement('span');
+  wrap.className = 'tsplit';
+  [...text].forEach(ch => {
+    const s = document.createElement('span');
+    s.textContent = ch;
+    wrap.appendChild(s);
+  });
+  el.appendChild(wrap);
+  return [...wrap.children];
+}
+const CHAR_D = 800, CHAR_ST = 16, DD_DELAY = 100;
+function setChar(s, y, o){
+  s.style.transform = `translate3d(0,${y.toFixed(3)}%,0)`;
+  s.style.opacity = o.toFixed(4);
+}
+const titleChars = $$('.kv-item').map(it => ({
+  dt: splitChars(it.querySelector('.kv-pagetitle')),
+  dd: splitChars(it.querySelector('.kv-subtitle')),
+  tw: null,
+}));
+function titleIn(idx, delay = 0){
+  const tc = titleChars[idx];
+  if (tc.tw) tc.tw.dead = true;
+  const {dt, dd} = tc;
+  [...dt, ...dd].forEach(s => setChar(s, 100, 0));
+  const total = DD_DELAY + CHAR_ST * Math.max(dd.length - 1, 0) + CHAR_D;
+  tc.tw = tween({dur: total, delay, ease: t => t, update: (_, p) => {
+    const el = p * total;
+    dt.forEach((s, i) => { const q = cubicInOut(clamp01((el - i * CHAR_ST) / CHAR_D)); setChar(s, 100 * (1 - q), q); });
+    dd.forEach((s, i) => { const q = cubicInOut(clamp01((el - DD_DELAY - i * CHAR_ST) / CHAR_D)); setChar(s, 100 * (1 - q), q); });
+  }});
+}
+function titleOut(idx){
+  const tc = titleChars[idx];
+  if (tc.tw) tc.tw.dead = true;
+  const all = [...tc.dt, ...tc.dd];
+  const total = CHAR_ST * (all.length - 1) + CHAR_D;
+  tc.tw = tween({dur: total, ease: t => t, update: (_, p) => {
+    const el = p * total;
+    all.forEach((s, i) => { const q = cubicInOut(clamp01((el - i * CHAR_ST) / CHAR_D)); setChar(s, -100 * q, 1 - q); });
+  }});
+}
+function titleReset(idx){
+  const tc = titleChars[idx];
+  if (tc.tw) tc.tw.dead = true;
+  [...tc.dt, ...tc.dd].forEach(s => setChar(s, 100, 0));
+}
+
+/* ---------- slider ---------- */
+const items   = $$('.kv-item');
+const N       = items.length;
+const nowOl   = $('#kv-now');
+const bar     = $('#kv-bar');
+const kvLink  = $('#kv-link');
+const HREFS   = ['/homeuse', '/temples', '/craftsman', '/project', '/corporate'];
+const CRAWL   = 5200;   // プログレスバーが満ちる時間
+const TRANS   = 2000;   // スライド遷移（実測 2.0s / quartInOut）
+let cur = 0, busy = false, autoplayOn = false;
+let crawlStart = 0, crawlPaused = 0, crawlFrozen = false;
+
+function setItemTransform(el, y, rot, sc, op, z){
+  el.style.transform = `translate3d(0,${y}%,0) rotateX(${rot}deg) scale(${sc})`;
+  el.style.opacity = op;
+  el.style.zIndex = z;
+}
+function rollNumber(toIdx, dir){
+  // 列は [5,1,2,3,4,5,1]（前後にクローン）。行高20px。
+  const posFor = i => -(i + 1) * 20;
+  let target, snap = null;
+  if (dir > 0 && toIdx === 0){ target = -6 * 20; snap = posFor(0); }
+  else if (dir < 0 && toIdx === N - 1){ target = 0; snap = posFor(N - 1); }
+  else target = posFor(toIdx);
+  const from = parseFloat(nowOl.dataset.y || posFor(cur));
+  tween({dur: 900, delay: 500, update: v => {
+    const y = from + (target - from) * v;
+    nowOl.style.transform = `translateY(${y}px)`;
+    nowOl.dataset.y = y;
+  }, done: () => {
+    if (snap !== null){ nowOl.style.transform = `translateY(${snap}px)`; nowOl.dataset.y = snap; }
+  }});
+}
+nowOl.style.transform = 'translateY(-20px)';
+nowOl.dataset.y = -20;
+
+function sweepBar(){
+  const m = /translate3d\((-?[\d.]+)%/.exec(bar.style.transform);
+  const from = m ? parseFloat(m[1]) : -100;
+  tween({dur: 700, update: v => {
+    bar.style.transform = `translate3d(${from + (100 - from) * v}%,0,0)`;
+  }, done: () => { bar.style.transform = 'translate3d(-100%,0,0)'; }});
+}
+function restartCrawl(){ crawlStart = performance.now(); crawlFrozen = false; }
+function freezeCrawl(){ if (!crawlFrozen){ crawlPaused = performance.now() - crawlStart; crawlFrozen = true; } }
+function resumeCrawl(){ if (crawlFrozen){ crawlStart = performance.now() - crawlPaused; crawlFrozen = false; } }
+function crawlTick(now){
+  if (!autoplayOn || busy || crawlFrozen || paused()) return;
+  const p = (now - crawlStart) / CRAWL;
+  bar.style.transform = `translate3d(${Math.min(0, -100 + p * 100)}%,0,0)`;
+  if (p >= 1) goTo((cur + 1) % N, 1);
+}
+function paused(){
+  return document.hidden || menuOpen || ptActive || introActive;
+}
+
+function goTo(next, dir){
+  if (busy || next === cur) return;
+  busy = true;
+  const out = items[cur], inc = items[next];
+  sweepBar();
+  rollNumber(next, dir);
+  titleOut(cur);        // 出る面の文字は即マスク上端へ抜ける
+  titleReset(next);     // 入る面の文字はマスク下で待機
+  kvLink.setAttribute('href', HREFS[next]);
+  inc.classList.add('__on', '__moving');   // __on で16秒ケンバーンズ開始
+  out.classList.add('__moving');
+  out.classList.remove('__on');
+  const rotIn = dir > 0 ? -16 : 16;
+  setItemTransform(inc, dir > 0 ? 100 : -100, rotIn, 1.16, 1, 2);
+  setItemTransform(out, 0, 0, 1, 1, 1);
+  tween({dur: TRANS, update: v => {
+    setItemTransform(inc, (dir > 0 ? 100 : -100) * (1 - v), rotIn * (1 - v), 1 + .16 * (1 - v), 1, 2);
+    setItemTransform(out, (dir > 0 ? -100 : 100) * v, rotIn * v, 1 + .16 * v, 1 - v, 1);
+  }, done: () => {
+    inc.style.cssText = '';
+    inc.classList.add('__on');
+    inc.classList.remove('__moving');
+    out.classList.remove('__moving');
+    out.style.cssText = '';
+    cur = next;
+    busy = false;
+    restartCrawl();
+    titleIn(cur);       // 遷移完了直後に文字が下からうにょんと現れる（実測どおり）
+  }});
+}
+$('#kv-next').addEventListener('click', () => goTo((cur + 1) % N, 1));
+$('#kv-prev').addEventListener('click', () => goTo((cur - 1 + N) % N, -1));
+addEventListener('keydown', e => {
+  if (introActive || menuOpen) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') goTo((cur + 1) % N, 1);
+  if (e.key === 'ArrowUp'   || e.key === 'ArrowLeft')  goTo((cur - 1 + N) % N, -1);
+});
+let wheelLock = 0;
+addEventListener('wheel', e => {
+  if (introActive || menuOpen || ptActive) return;
+  const now = performance.now();
+  if (now - wheelLock < 1400 || Math.abs(e.deltaY) < 24) return;
+  wheelLock = now;
+  goTo(e.deltaY > 0 ? (cur + 1) % N : (cur - 1 + N) % N, e.deltaY > 0 ? 1 : -1);
+}, {passive:true});
+let touchY = null;
+addEventListener('touchstart', e => touchY = e.touches[0].clientY, {passive:true});
+addEventListener('touchend', e => {
+  if (touchY === null || introActive || menuOpen || ptActive) return;
+  const dy = touchY - e.changedTouches[0].clientY;
+  if (Math.abs(dy) > 60) goTo(dy > 0 ? (cur + 1) % N : (cur - 1 + N) % N, dy > 0 ? 1 : -1);
+  touchY = null;
+}, {passive:true});
+
+/* ---------- fullscreen menu（斜めclip-pathワイプ） ---------- */
+const gnav = $('#gnav');
+let menuOpen = false, menuBusy = false;
+function setClipTop(el, yl, yr){ el.style.clipPath = `polygon(0 0,100% 0,100% ${yr}%,0 ${yl}%)`; }
+function setClipBottom(el, yl, yr){ el.style.clipPath = `polygon(0 ${yl}%,100% ${yr}%,100% 100%,0 100%)`; }
+function openMenu(){
+  if (menuBusy || menuOpen) return;
+  menuBusy = true; menuOpen = true; freezeCrawl();
+  document.body.classList.add('gnav-open');
+  $('#gnav-toggle').setAttribute('aria-expanded', 'true');
+  gnav.style.visibility = 'visible';
+  gnav.setAttribute('aria-hidden', 'false');
+  const D = 950, LAG = 130;   // 右側が先行して降りる
+  const t0 = performance.now();
+  tween({dur: D + LAG, ease: t => t, update: () => {
+    const el = (performance.now() - t0);
+    const yr = quartInOut(clamp01(el / D)) * 100;
+    const yl = quartInOut(clamp01((el - LAG) / D)) * 100;
+    setClipTop(gnav, yl, yr);
+  }, done: () => { gnav.style.clipPath = 'none'; menuBusy = false; }});
+  setTimeout(() => gnav.classList.add('__in'), 200);
+}
+function closeMenu(cb){
+  if (menuBusy || !menuOpen) return;
+  menuBusy = true;
+  document.body.classList.remove('gnav-open');
+  $('#gnav-toggle').setAttribute('aria-expanded', 'false');
+  gnav.classList.remove('__in');
+  const D = 880, LAG = 130;   // 左側が先行して抜ける
+  const t0 = performance.now();
+  tween({dur: D + LAG, ease: t => t, update: () => {
+    const el = (performance.now() - t0);
+    const yl = quartInOut(clamp01(el / D)) * 100;
+    const yr = quartInOut(clamp01((el - LAG) / D)) * 100;
+    setClipBottom(gnav, yl, yr);
+  }, done: () => {
+    gnav.style.visibility = 'hidden';
+    gnav.setAttribute('aria-hidden', 'true');
+    gnav.style.clipPath = 'polygon(0 0,100% 0,100% 0,0 0)';
+    menuOpen = false; menuBusy = false; resumeCrawl();
+    cb && cb();
+  }});
+}
+$('#gnav-toggle').addEventListener('click', () => menuOpen ? closeMenu() : openMenu());
+
+/* ---------- featured mini slider ---------- */
+const feat = $('#gnav-featured');
+const featPrev = $('#feat-prev'), featNext = $('#feat-next');
+let featIdx = 0;
+const FEAT_MAX = feat.children.length - 3;
+function featUpdate(){
+  feat.style.transform = `translateX(calc(${-featIdx} * ((100% - 3.2rem)/3 + 1.6rem)))`;
+  featPrev.disabled = featIdx <= 0;
+  featNext.disabled = featIdx >= FEAT_MAX;
+}
+featPrev.addEventListener('click', () => { featIdx = Math.max(0, featIdx - 1); featUpdate(); });
+featNext.addEventListener('click', () => { featIdx = Math.min(FEAT_MAX, featIdx + 1); featUpdate(); });
+
+/* ---------- page transition overlay ---------- */
+const pt = $('#pt'), ptW = $('#pt-w'), ptG = $('#pt-g'), ptCrest = $('#pt-crest');
+let ptActive = false;
+function ptCover(onCovered){
+  if (ptActive) return;
+  ptActive = true; freezeCrawl();
+  pt.style.visibility = 'visible';
+  setClipBottom(ptW, 100, 100); setClipBottom(ptG, 100, 100);
+  ptCrest.style.opacity = 0;
+  const D = 1500, LAGG = 180, SKEW = 70;
+  const t0 = performance.now();
+  tween({dur: D + LAGG + SKEW, ease: t => t, update: () => {
+    const el = performance.now() - t0;
+    // 白が先行（左端リード）、グレーが追走（右端リード）
+    const wl = (1 - quartInOut(clamp01((el + SKEW) / D))) * 100;
+    const wr = (1 - quartInOut(clamp01(el / D))) * 100;
+    const gl = (1 - quartInOut(clamp01((el - LAGG) / D))) * 100;
+    const gr = (1 - quartInOut(clamp01((el - LAGG + SKEW) / D))) * 100;
+    setClipBottom(ptW, wl, wr); setClipBottom(ptG, gl, gr);
+    ptCrest.style.opacity = clamp01(el / 900).toFixed(3);
+  }, done: () => onCovered && onCovered()});
+}
+function ptReveal(after){
+  const D = 1600, LAGG = 200, SKEW = 70;
+  const t0 = performance.now();
+  tween({dur: D + LAGG + SKEW, ease: t => t, update: () => {
+    const el = performance.now() - t0;
+    const wl = (1 - quartInOut(clamp01((el + SKEW) / D))) * 100;
+    const wr = (1 - quartInOut(clamp01(el / D))) * 100;
+    const gl = (1 - quartInOut(clamp01((el - LAGG) / D))) * 100;
+    const gr = (1 - quartInOut(clamp01((el - LAGG + SKEW) / D))) * 100;
+    setClipTop(ptW, wl, wr); setClipTop(ptG, gl, gr);
+    ptCrest.style.opacity = (1 - clamp01((el - D - LAGG + 500) / 500)).toFixed(3);
+  }, done: () => {
+    pt.style.visibility = 'hidden';
+    ptActive = false; resumeCrawl();
+    after && after();
+  }});
+}
+/* 疑似ページ遷移：覆う → スライド差し替え → 明ける */
+function fakeNavigate(slideIdx){
+  if (ptActive) return;
+  ptCover(() => {
+    if (menuOpen){
+      gnav.classList.remove('__in');
+      gnav.style.visibility = 'hidden';
+      gnav.style.clipPath = 'polygon(0 0,100% 0,100% 0,0 0)';
+      document.body.classList.remove('gnav-open');
+      $('#gnav-toggle').setAttribute('aria-expanded', 'false');
+      menuOpen = false;
+    }
+    if (slideIdx !== null && slideIdx !== cur && !busy){
+      items[cur].classList.remove('__on');
+      items[cur].style.cssText = '';
+      items[slideIdx].classList.add('__on');
+      cur = slideIdx;
+      kvLink.setAttribute('href', HREFS[cur]);
+      nowOl.style.transform = `translateY(${-(cur + 1) * 20}px)`;
+      nowOl.dataset.y = -(cur + 1) * 20;
+      bar.style.transform = 'translate3d(-100%,0,0)';
+    }
+    titleReset(cur);    // ページ遷移明けはタイトル出現を再演
+    restartCrawl();
+    setTimeout(() => { ptReveal(); titleIn(cur, 500); }, 380);
+  });
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a');
+  if (a && a.target === '_blank') return;   // 外部リンクは実サイトへ
+  const nav = e.target.closest('[data-nav]');
+  if (!nav) return;
+  e.preventDefault();
+  const v = nav.dataset.nav;
+  if (v === 'home') fakeNavigate(0);
+  else if (v === 'pt') fakeNavigate(null);
+  else fakeNavigate(parseInt(v, 10));
+});
+kvLink.addEventListener('click', e => { e.preventDefault(); fakeNavigate(null); });
+
+/* ---------- intro（本家の intro.mp4 をループ再生） ---------- */
+const intro = $('#intro');
+const introVideo = $('#intro-video');
+let introActive = true, introDismissed = false;
+introVideo.addEventListener('canplay', () => intro.classList.add('__video-in'), {once: true});
+introVideo.addEventListener('error', () => intro.classList.add('__video-err'));
+function dismissIntro(){
+  if (introDismissed) return;
+  introDismissed = true;
+  intro.classList.add('__autofade');
+  intro.classList.add('__off');
+  setTimeout(() => {
+    introActive = false;
+    intro.style.display = 'none';
+    introVideo.pause();
+    startShow();
+  }, 1500);
+}
+intro.addEventListener('click', dismissIntro);
+function startIntroTimers(){
+  setTimeout(() => intro.classList.add('__title-in'), 600);
+  setTimeout(() => intro.classList.add('__autofade'), 15000);  // 本家同様タイトルだけ薄れ、動画はループ継続
+}
+
+/* ---------- show start（イントロ明け） ---------- */
+let showStarted = false;
+function startShow(){
+  if (showStarted) return;
+  showStarted = true;
+  items[0].classList.add('__on');   // ケンバーンズ開始
+  titleIn(0, 300);                  // イントロ明けにもタイトル出現が走る
+  autoplayOn = true;
+  restartCrawl();
+  setTimeout(() => $('#notify').classList.add('__show'), 1100);
+}
+$('#notify-agree').addEventListener('click', () => $('#notify').classList.remove('__show'));
+$('#notify-detail').addEventListener('click', () => $('#notify').classList.remove('__show'));
+
+/* ---------- boot（ローディング → 明け） ---------- */
+function boot(){
+  setClipTop(ptW, 100, 100);   // 全面カバーで開始
+  setClipTop(ptG, 100, 100);
+  pt.style.visibility = 'visible';
+  ptActive = true;
+  let started = false;
+  const go = () => {
+    if (started) return;
+    started = true;
+    setTimeout(() => {
+      document.body.classList.remove('page-loading');
+      ptReveal(() => startIntroTimers());
+    }, 450);
+  };
+  if (document.readyState === 'complete') go();
+  else addEventListener('load', go, {once: true});
+  setTimeout(go, 2500);   // 読込が遅くても最長2.5秒で開始
+}
+
+/* ---------- main loop ---------- */
+function loop(now){
+  tickTweens(now);
+  if (finePointer){
+    cx += (mx - cx) * .2;
+    cy += (my - cy) * .2;
+    cursor.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0)`;
+    applyParallax();
+  }
+  crawlTick(now);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+boot();
+</script>
+</body>
+</html>
